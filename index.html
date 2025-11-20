@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cystic Fibrosis Investigator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Recharts -->
+    <script src="https://unpkg.com/recharts@2.10.3/umd/Recharts.js"></script>
+
+    <style>
+      body { font-family: 'Inter', sans-serif; }
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar { width: 8px; }
+      ::-webkit-scrollbar-track { background: #f1f5f9; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      
+      .animate-fadeIn {
+        animation: fadeIn 0.5s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
+    "recharts": "https://aistudiocdn.com/recharts@^3.4.1"
+  }
+}
+</script>
+</head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo, useEffect } = React;
+      const { PieChart, Pie, Cell, ResponsiveContainer } = Recharts;
+
+      // --- ICONS (Inlined for standalone stability) ---
+      const IconCheck = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"></polyline></svg>
+      );
+      const IconInfo = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+      );
+      const IconAlertTriangle = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      );
+      const IconStethoscope = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.8 2.3A.3.3 0 1 0 5.2 2l-.4.3z"></path><path d="M6 5a6 6 0 0 0 12 0V4a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1v1a4 4 0 0 1-8 0V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v1z"></path><path d="M12 11v8"></path><path d="M8 19h8"></path><path d="M19 2h1"></path><path d="M5 2h-1"></path></svg>
+      );
+      const IconBookOpen = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+      );
+      const IconActivity = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+      );
+      const IconUser = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      );
+      const IconArrowRight = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      );
+      const IconFlaskConical = ({ size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"></path><path d="M8.5 2h7"></path><path d="M7 16h10"></path></svg>
+      );
+
+      // --- CONSTANTS & DATA ---
+      const AgeGroup = {
+        INFANT: 'Infant (< 2 years)',
+        CHILD: 'Child (2-12 years)',
+        ADOLESCENT_ADULT: 'Adolescent/Adult (> 12 years)'
+      };
+
+      const SymptomCategory = {
+        PULMONARY: 'Pulmonary',
+        PANCREATIC_GI: 'Pancreatic & GI',
+        LIVER: 'Liver',
+        OTHER: 'Other Systemic',
+        TEST_RESULTS: 'Clinical Tests'
+      };
+
+      const SYMPTOM_DATABASE = [
+        // PULMONARY
+        {
+          id: 'freq_lung_infections',
+          label: 'Frequent Lung Infections',
+          category: SymptomCategory.PULMONARY,
+          weight: 7,
+          description: 'Recurrent infections caused by thick, sticky mucus trapping bacteria. Common pathogens include Pseudomonas aeruginosa.',
+          ageGroups: [AgeGroup.INFANT, AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        },
+        {
+          id: 'chronic_inflammation',
+          label: 'Chronic Airway Inflammation',
+          category: SymptomCategory.PULMONARY,
+          weight: 6,
+          description: 'Persistent inflammation leading to progressive lung disease and reduced function.',
+          ageGroups: [AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT]
+        },
+        {
+          id: 'nasal_polyps',
+          label: 'Nasal Polyps',
+          category: SymptomCategory.PULMONARY,
+          weight: 8,
+          description: 'Soft, painless, noncancerous growths on the lining of nasal passages or sinuses.',
+          ageGroups: [AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        },
+        {
+          id: 'sinusitis',
+          label: 'Chronic Sinusitis',
+          category: SymptomCategory.PULMONARY,
+          weight: 5,
+          description: 'Inflammation or swelling of the tissue lining the sinuses.',
+          ageGroups: [AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT]
+        },
+        {
+          id: 'bronchiectasis',
+          label: 'Bronchiectasis',
+          category: SymptomCategory.PULMONARY,
+          weight: 9,
+          description: 'Damage to the airways causing them to widen and become flabby and scarred. ~1/3 of preschool-aged children with CF may show signs.',
+          ageGroups: [AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        },
+        {
+          id: 'abpa',
+          label: 'Allergic Bronchopulmonary Aspergillosis (ABPA)',
+          category: SymptomCategory.PULMONARY,
+          weight: 7,
+          description: 'A heightened reaction to fungi in the environment, often appearing in childhood.',
+          ageGroups: [AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT]
+        },
+        // PANCREATIC & GI
+        {
+          id: 'meconium_ileus',
+          label: 'Meconium Ileus (Bowel Obstruction)',
+          category: SymptomCategory.PANCREATIC_GI,
+          weight: 10,
+          description: 'Bowel obstruction occurring in neonates. Presents in up to 20% of infants with CF.',
+          ageGroups: [AgeGroup.INFANT],
+          isRedFlag: true
+        },
+        {
+          id: 'failure_to_thrive',
+          label: 'Failure to Thrive / Poor Weight Gain',
+          category: SymptomCategory.PANCREATIC_GI,
+          weight: 8,
+          description: 'Inability to gain weight despite good appetite, often due to exocrine pancreatic insufficiency.',
+          ageGroups: [AgeGroup.INFANT, AgeGroup.CHILD],
+          isRedFlag: true
+        },
+        {
+          id: 'pancreatic_insufficiency',
+          label: 'Pancreatic Insufficiency',
+          category: SymptomCategory.PANCREATIC_GI,
+          weight: 9,
+          description: '>85% of infants with CF are pancreatic insufficient from birth or develop it within the first year.',
+          ageGroups: [AgeGroup.INFANT, AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        },
+        {
+          id: 'constipation',
+          label: 'Chronic Constipation / DIOS',
+          category: SymptomCategory.PANCREATIC_GI,
+          weight: 5,
+          description: 'Distal Intestinal Obstruction Syndrome (DIOS) or severe constipation.',
+          ageGroups: [AgeGroup.INFANT, AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT]
+        },
+        {
+          id: 'cfrd',
+          label: 'Cystic Fibrosis-Related Diabetes (CFRD)',
+          category: SymptomCategory.PANCREATIC_GI,
+          weight: 9,
+          description: 'A unique type of diabetes caused by scarring of the pancreas.',
+          ageGroups: [AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        },
+        {
+          id: 'fat_malabsorption',
+          label: 'Fat Malabsorption (Greasy Stools)',
+          category: SymptomCategory.PANCREATIC_GI,
+          weight: 7,
+          description: 'Result of enzyme deficiency, leading to nutritional deficiencies (Vit A, D, E, K).',
+          ageGroups: [AgeGroup.INFANT, AgeGroup.CHILD]
+        },
+        // LIVER
+        {
+          id: 'prolonged_jaundice',
+          label: 'Prolonged Neonatal Jaundice',
+          category: SymptomCategory.LIVER,
+          weight: 4,
+          description: 'Associated with cholestasis or bile duct obstruction.',
+          ageGroups: [AgeGroup.INFANT]
+        },
+        {
+          id: 'liver_disease',
+          label: 'Liver Disease / Cirrhosis',
+          category: SymptomCategory.LIVER,
+          weight: 6,
+          description: 'Blocked bile ducts can lead to liver damage and cirrhosis over time.',
+          ageGroups: [AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT]
+        },
+        // OTHER
+        {
+          id: 'salty_skin',
+          label: 'Salty Skin / Chloride in Sweat',
+          category: SymptomCategory.OTHER,
+          weight: 10,
+          description: 'Abnormally high concentration of chloride in sweat due to CFTR dysfunction.',
+          ageGroups: [AgeGroup.INFANT, AgeGroup.CHILD, AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        },
+        {
+          id: 'cbavd',
+          label: 'Male Infertility (CBAVD)',
+          category: SymptomCategory.OTHER,
+          weight: 10,
+          description: 'Congenital Bilateral Absence of the Vas Deferens. Almost universal in males with CF.',
+          ageGroups: [AgeGroup.ADOLESCENT_ADULT],
+          isRedFlag: true
+        }
+      ];
+
+      const EDUCATIONAL_CONTENT = {
+        EARLY_IMPACT: `CF organ damage can begin early in life. Lung damage can be observed on MRI and CT scans in early infancy and may occur before loss of lung function is detected. Most children with CF develop small airway dysfunction within the first 3 months of life.`,
+        DIAGNOSTIC_CRITERIA: `Diagnosis is a multistep process based on:
+        1. Clinical presentation (phenotype).
+        2. Sweat chloride testing.
+        3. Genetic testing (2 CFTR mutations).`,
+        SWEAT_CHLORIDE_GUIDE: `Sweat Chloride Interpretation:
+        • ≥60 mmol/L: CF Diagnosis confirmed.
+        • 30-59 mmol/L: Possible CF, further analysis required.
+        • ≤29 mmol/L: CF unlikely.`,
+        IMPORTANCE: `Early childhood is a pivotal period for interventions. Detecting and treating CF-related manifestations at a young age could:
+        • Support nutritional status.
+        • Improve respiratory outcomes.
+        • Postpone Pseudomonas aeruginosa infection.
+        • Extend survival.`
+      };
+
+      // --- COMPONENT: SymptomSelector ---
+      const SymptomSelector = ({ ageGroup, selectedIds, onToggle }) => {
+        const relevantSymptoms = useMemo(() => {
+          return SYMPTOM_DATABASE.filter(s => s.ageGroups.includes(ageGroup));
+        }, [ageGroup]);
+
+        const categories = [
+          SymptomCategory.PULMONARY,
+          SymptomCategory.PANCREATIC_GI,
+          SymptomCategory.LIVER,
+          SymptomCategory.OTHER
+        ];
+
+        return (
+          <div className="space-y-8">
+            {categories.map(cat => {
+              const catSymptoms = relevantSymptoms.filter(s => s.category === cat);
+              if (catSymptoms.length === 0) return null;
+
+              return (
+                <div key={cat} className="animate-fadeIn">
+                  <h3 className="text-lg font-semibold text-slate-700 mb-4 flex items-center gap-2">
+                    {cat} <span className="text-sm font-normal text-slate-500">({catSymptoms.length})</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {catSymptoms.map(symptom => {
+                      const isSelected = selectedIds.includes(symptom.id);
+                      return (
+                        <button
+                          key={symptom.id}
+                          onClick={() => onToggle(symptom.id)}
+                          className={`relative group p-4 rounded-xl border-2 text-left transition-all duration-200 flex flex-col justify-between h-full ${
+                            isSelected 
+                              ? 'border-purple-600 bg-purple-50 shadow-md' 
+                              : 'border-slate-200 bg-white hover:border-purple-300 hover:shadow-sm'
+                          }`}
+                        >
+                          <div className="flex justify-between items-start w-full mb-2">
+                            <span className={`font-medium pr-2 ${isSelected ? 'text-purple-900' : 'text-slate-800'}`}>
+                              {symptom.label}
+                            </span>
+                            {isSelected && (
+                              <div className="bg-purple-600 text-white rounded-full p-1 flex-shrink-0">
+                                <IconCheck size={12} />
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Description is always visible for mobile friendliness */}
+                          <div className="text-xs text-slate-500 mt-auto pt-2 border-t border-slate-100 flex items-start gap-1 leading-snug">
+                            <div className="mt-0.5 flex-shrink-0">
+                              <IconInfo size={12} />
+                            </div>
+                            {symptom.description}
+                          </div>
+
+                          {/* Red Flag Indicator */}
+                          {symptom.isRedFlag && (
+                            <span className="absolute -top-2 -right-2 bg-red-100 text-red-700 text-[10px] font-bold px-2 py-1 rounded-full border border-red-200">
+                              HIGH SPECIFICITY
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      };
+
+      // --- COMPONENT: ReportView ---
+      const ReportView = ({ profile, result, ageGroup, onReset }) => {
+        const getSeverityColor = (level) => {
+          switch (level) {
+            case 'Critical': return 'text-red-600 bg-red-50 border-red-200';
+            case 'High': return 'text-orange-600 bg-orange-50 border-orange-200';
+            case 'Moderate': return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+            default: return 'text-green-600 bg-green-50 border-green-200';
+          }
+        };
+
+        const chartData = [
+          { name: 'Risk', value: result.probabilityScore },
+          { name: 'Safe', value: 100 - result.probabilityScore }
+        ];
+
+        const COLORS = result.probabilityScore > 60 ? ['#dc2626', '#e2e8f0'] : result.probabilityScore > 30 ? ['#d97706', '#e2e8f0'] : ['#059669', '#e2e8f0'];
+
+        return (
+          <div className="max-w-5xl mx-auto animate-fadeIn pb-20">
+            
+            {/* Sticky Header for Actions */}
+            <div className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 p-4 flex justify-between items-center rounded-b-xl shadow-sm mb-6 md:mb-8">
+              <h2 className="text-lg md:text-xl font-bold text-slate-800 truncate mr-4">Investigation Results</h2>
+              <div className="flex gap-2">
+                <button onClick={onReset} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm md:text-base whitespace-nowrap">
+                  New Patient
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="bg-white p-6 md:p-12 shadow-xl rounded-3xl border border-slate-100" id="report-content">
+              
+              {/* Report Header */}
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-end border-b-2 border-purple-900 pb-6 mb-8 gap-4">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-bold text-purple-900 mb-2">Cystic Fibrosis Investigation Report</h1>
+                  <p className="text-slate-500 text-sm md:text-base">Generated for clinical review | {new Date().toLocaleDateString()}</p>
+                </div>
+                <div className="text-left md:text-right w-full md:w-auto bg-slate-50 md:bg-transparent p-4 md:p-0 rounded-xl">
+                  <div className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Patient Profile</div>
+                  <div className="text-lg font-medium text-slate-800">{profile.age} years • {profile.isMale ? 'Male' : 'Female'}</div>
+                  <div className="text-purple-600 font-medium">{ageGroup}</div>
+                </div>
+              </div>
+
+              {/* Executive Summary Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-10">
+                
+                {/* Risk Score Card */}
+                <div className="col-span-1 bg-slate-50 rounded-2xl p-6 flex flex-col items-center justify-center border border-slate-200 relative overflow-hidden min-h-[250px]">
+                   <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest absolute top-4 left-4">Phenotype Risk</h3>
+                   <div className="h-40 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={chartData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={40}
+                            outerRadius={60}
+                            startAngle={90}
+                            endAngle={-270}
+                            dataKey="value"
+                            isAnimationActive={true}
+                          >
+                            {chartData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                   </div>
+                   <div className="absolute inset-0 flex items-center justify-center flex-col mt-4">
+                     <span className="text-3xl md:text-4xl font-black text-slate-800">{result.probabilityScore}%</span>
+                     <span className={`text-xs font-bold px-2 py-1 rounded mt-1 uppercase ${getSeverityColor(result.severityLevel).split(' ')[0]}`}>{result.severityLevel} Suspicion</span>
+                   </div>
+                </div>
+
+                {/* Recommendations Card */}
+                <div className="col-span-1 md:col-span-2 bg-purple-50 rounded-2xl p-6 border border-purple-100">
+                  <h3 className="text-sm font-bold text-purple-800 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <IconActivity size={16} /> Recommended Actions
+                  </h3>
+                  <ul className="space-y-3">
+                    {result.recommendations.map((rec, idx) => (
+                      <li key={idx} className="flex items-start gap-3 bg-white p-3 rounded-lg shadow-sm border border-purple-100">
+                        <span className="bg-purple-100 text-purple-700 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 font-bold text-xs mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <span className="text-slate-700 font-medium text-sm md:text-base">{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Observed Clinical Manifestations */}
+              <div className="mb-10">
+                <h3 className="text-lg md:text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                  <IconStethoscope className="text-teal-600" /> Observed Clinical Manifestations
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {result.matchedSymptoms.length > 0 ? (
+                    result.matchedSymptoms.map(symptom => (
+                      <div key={symptom.id} className="border border-slate-200 rounded-xl p-4 flex flex-col gap-2 bg-white">
+                        <div className="flex justify-between items-start">
+                          <span className="font-semibold text-slate-800">{symptom.label}</span>
+                          <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded whitespace-nowrap ml-2">
+                            {symptom.category}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-600 leading-relaxed">{symptom.description}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="col-span-1 md:col-span-2 p-6 text-center bg-slate-50 rounded-xl text-slate-500 italic">
+                      No specific CF-associated phenotypes selected.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Diagnostic Guidelines */}
+              <div className="mb-10">
+                 <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 md:p-8 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -mr-20 -mt-20 pointer-events-none"></div>
+                    <h3 className="text-lg md:text-xl font-bold mb-6 flex items-center gap-2">
+                      <IconAlertTriangle className="text-yellow-400" /> Diagnostic Criteria & Guidelines
+                    </h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div>
+                        <h4 className="font-semibold text-slate-200 mb-2">Sweat Chloride Interpretation</h4>
+                        <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm border border-white/10">
+                          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200">
+                            {EDUCATIONAL_CONTENT.SWEAT_CHLORIDE_GUIDE}
+                          </pre>
+                        </div>
+                      </div>
+                      <div>
+                         <h4 className="font-semibold text-slate-200 mb-2">Standard of Diagnosis</h4>
+                         <p className="text-sm text-slate-300 leading-relaxed mb-4">
+                           According to the Cystic Fibrosis Foundation Consensus Guidelines, diagnosis requires clinical presentation (phenotype) combined with evidence of CFTR dysfunction (sweat test or genetic analysis).
+                         </p>
+                         <div className="text-xs text-slate-400 border-t border-white/10 pt-2">
+                           Ref: Farrell PM, et al. J Pediatr. 2017
+                         </div>
+                      </div>
+                    </div>
+                 </div>
+              </div>
+
+              {/* Educational Context: Progression */}
+              <div className="mb-8">
+                 <h3 className="text-lg md:text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                  <IconBookOpen className="text-blue-600" /> Understanding CF Progression
+                </h3>
+                 
+                 <div className="border-l-4 border-blue-500 pl-4 md:pl-6 py-2 mb-6 bg-blue-50 rounded-r-xl">
+                   <h4 className="font-bold text-blue-900 mb-1">The Importance of Early Management</h4>
+                   <p className="text-blue-800 text-sm leading-relaxed">{EDUCATIONAL_CONTENT.EARLY_IMPACT}</p>
+                 </div>
+
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-0 md:gap-4">
+                    <div className="p-4 bg-pink-50 rounded-xl md:rounded-r-none border-l-4 border-pink-400 mb-4 md:mb-0">
+                       <h4 className="font-bold text-pink-900 mb-2 text-sm uppercase tracking-wider">Infancy</h4>
+                       <ul className="text-xs text-pink-800 space-y-1 list-disc list-inside">
+                         <li>Lung infection & inflammation</li>
+                         <li>Meconium ileus</li>
+                         <li>Pancreatic insufficiency</li>
+                         <li>Obstructed pancreatic ducts</li>
+                       </ul>
+                    </div>
+                    <div className="p-4 bg-indigo-50 border-l-4 border-indigo-400 mb-4 md:mb-0">
+                       <h4 className="font-bold text-indigo-900 mb-2 text-sm uppercase tracking-wider">Childhood</h4>
+                       <ul className="text-xs text-indigo-800 space-y-1 list-disc list-inside">
+                         <li>ABPA (Fungal reaction)</li>
+                         <li>Chronic Pancreatitis</li>
+                         <li>Liver Disease</li>
+                         <li>Distal Intestinal Obstruction</li>
+                       </ul>
+                    </div>
+                    <div className="p-4 bg-slate-100 rounded-xl md:rounded-l-none border-l-4 border-slate-400">
+                       <h4 className="font-bold text-slate-900 mb-2 text-sm uppercase tracking-wider">Adulthood</h4>
+                       <ul className="text-xs text-slate-800 space-y-1 list-disc list-inside">
+                         <li>Advanced Lung Damage</li>
+                         <li>CF-Related Diabetes</li>
+                         <li>Liver Failure / Cirrhosis</li>
+                         <li>Fertility Issues (CBAVD)</li>
+                       </ul>
+                    </div>
+                 </div>
+              </div>
+              
+              <div className="mt-12 pt-6 border-t border-slate-200 text-center">
+                 <p className="text-xs text-slate-400">
+                   This report is a clinical support aid and does not replace professional medical diagnosis.
+                 </p>
+              </div>
+
+            </div>
+          </div>
+        );
+      };
+
+      // --- COMPONENT: App ---
+      const App = () => {
+        const [step, setStep] = useState(1);
+        const [ageInput, setAgeInput] = useState('');
+        const [isMale, setIsMale] = useState(true);
+        const [sweatTestValue, setSweatTestValue] = useState('');
+        const [selectedSymptoms, setSelectedSymptoms] = useState([]);
+
+        const ageGroup = useMemo(() => {
+          const age = parseFloat(ageInput);
+          if (isNaN(age)) return AgeGroup.INFANT;
+          if (age < 2) return AgeGroup.INFANT;
+          if (age <= 12) return AgeGroup.CHILD;
+          return AgeGroup.ADOLESCENT_ADULT;
+        }, [ageInput]);
+
+        const analyzeProfile = () => {
+          const symptoms = SYMPTOM_DATABASE.filter(s => selectedSymptoms.includes(s.id));
+          const sweatVal = parseFloat(sweatTestValue);
+          
+          let score = 0;
+          let severity = 'Low';
+          const recommendations = [];
+
+          if (!isNaN(sweatVal)) {
+            if (sweatVal >= 60) {
+              score = 100;
+              severity = 'Critical';
+              recommendations.push('Diagnostic threshold met (≥60 mmol/L). Proceed to CF care center referral.');
+            } else if (sweatVal >= 30) {
+              score = 75;
+              severity = 'High';
+              recommendations.push('Intermediate sweat chloride (30-59 mmol/L). Genetic sequencing (CFTR) strongly recommended.');
+            }
+          }
+
+          if (score < 100) {
+            let rawScore = 0;
+            let redFlags = 0;
+
+            symptoms.forEach(s => {
+              rawScore += s.weight * 10;
+              if (s.isRedFlag) redFlags++;
+            });
+
+            const calculatedProb = Math.min(Math.round(rawScore / 3), 95); 
+            
+            if (score === 0) score = calculatedProb;
+            
+            if (redFlags >= 2 || score > 70) severity = 'High';
+            else if (redFlags === 1 || score > 40) severity = 'Moderate';
+            else severity = 'Low';
+
+            if (score > 20 && isNaN(sweatVal)) {
+              recommendations.push('Perform Sweat Chloride Test immediately (Gold Standard).');
+            }
+            if (symptoms.some(s => s.category === 'Pancreatic & GI')) {
+              recommendations.push('Assess pancreatic function (fecal elastase).');
+            }
+            if (symptoms.some(s => s.id === 'cbavd') && isMale) {
+               recommendations.push('CFTR genetic analysis recommended for CBAVD etiology.');
+            }
+            if (recommendations.length === 0 && score > 10) {
+              recommendations.push('Monitor growth and respiratory status closely.');
+            }
+          }
+
+          return {
+            probabilityScore: score,
+            severityLevel: severity,
+            matchedSymptoms: symptoms,
+            recommendations: [...new Set(recommendations)]
+          };
+        };
+
+        const handleReset = () => {
+          setStep(1);
+          setAgeInput('');
+          setSelectedSymptoms([]);
+          setSweatTestValue('');
+        };
+
+        return (
+          <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-purple-200">
+            
+            {step < 3 && (
+              <div className="bg-gradient-to-r from-slate-900 via-purple-900 to-slate-800 pb-24 pt-12 px-6 md:px-12 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-5 rounded-full blur-3xl -mr-20 -mt-20"></div>
+                <div className="absolute bottom-0 left-0 w-64 h-64 bg-teal-500 opacity-10 rounded-full blur-3xl -ml-10 -mb-10"></div>
+                
+                <div className="max-w-5xl mx-auto relative z-10">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                    <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
+                      Cystic Fibrosis <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-purple-300">Investigator</span>
+                    </h1>
+                    <span className="text-slate-400 text-sm font-medium mt-2 md:mt-0 border border-slate-700 px-3 py-1 rounded-full">
+                      For Healthcare Professionals
+                    </span>
+                  </div>
+                  <p className="text-slate-300 max-w-2xl text-lg leading-relaxed">
+                    An advanced clinical decision aid utilizing phenotype-based logic to screen and recognize Cystic Fibrosis patterns across different age groups.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <main className={`max-w-5xl mx-auto px-4 md:px-8 ${step < 3 ? '-mt-16 relative z-20' : 'pt-8'}`}>
+              
+              {/* STEP 1: PATIENT PROFILE */}
+              {step === 1 && (
+                <div className="bg-white rounded-3xl shadow-xl p-8 md:p-12 border border-slate-100 animate-fadeIn">
+                   <div className="flex items-center gap-3 mb-8 border-b border-slate-100 pb-4">
+                     <div className="bg-purple-100 p-2 rounded-lg text-purple-700">
+                       <IconUser size={24} />
+                     </div>
+                     <h2 className="text-2xl font-bold text-slate-800">Patient Profile</h2>
+                   </div>
+
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     
+                     {/* Age Input */}
+                     <div className="space-y-4">
+                       <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider">Patient Age (Years)</label>
+                       <input 
+                          type="number" 
+                          step="0.1"
+                          value={ageInput}
+                          onChange={(e) => setAgeInput(e.target.value)}
+                          placeholder="e.g. 0.5 for 6 months, or 25"
+                          className="w-full text-3xl font-light border-b-2 border-slate-200 focus:border-purple-600 outline-none py-2 bg-transparent transition-colors placeholder:text-slate-300"
+                          autoFocus
+                       />
+                       <p className="text-sm text-slate-500">
+                         Current Category: <span className="font-bold text-purple-700">{ageInput ? ageGroup : '...'}</span>
+                       </p>
+                     </div>
+
+                     {/* Gender Input */}
+                     <div className="space-y-4">
+                       <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider">Biological Sex</label>
+                       <div className="flex gap-4">
+                         <button 
+                          onClick={() => setIsMale(true)}
+                          className={`flex-1 py-4 rounded-xl border-2 font-medium transition-all ${isMale ? 'border-purple-600 bg-purple-50 text-purple-900' : 'border-slate-200 text-slate-500 hover:border-purple-200'}`}
+                         >
+                           Male
+                         </button>
+                         <button 
+                          onClick={() => setIsMale(false)}
+                          className={`flex-1 py-4 rounded-xl border-2 font-medium transition-all ${!isMale ? 'border-purple-600 bg-purple-50 text-purple-900' : 'border-slate-200 text-slate-500 hover:border-purple-200'}`}
+                         >
+                           Female
+                         </button>
+                       </div>
+                     </div>
+
+                     {/* Optional Sweat Test */}
+                     <div className="md:col-span-2 mt-4 pt-6 border-t border-slate-100">
+                       <div className="flex items-start gap-4">
+                          <div className="mt-1 text-teal-600 bg-teal-50 p-2 rounded-lg">
+                            <IconFlaskConical size={20} />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-lg font-semibold text-slate-800 mb-2">Sweat Chloride Test Result (Optional)</label>
+                            <p className="text-slate-500 text-sm mb-4">If a sweat test has already been performed, enter the chloride concentration (mmol/L).</p>
+                            <input 
+                              type="number" 
+                              value={sweatTestValue}
+                              onChange={(e) => setSweatTestValue(e.target.value)}
+                              placeholder="mmol/L"
+                              className="w-full md:w-1/3 p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none font-mono"
+                            />
+                          </div>
+                       </div>
+                     </div>
+
+                   </div>
+
+                   <div className="mt-12 flex justify-end">
+                     <button 
+                       disabled={!ageInput}
+                       onClick={() => setStep(2)}
+                       className="group bg-slate-900 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-lg shadow-purple-900/20 hover:bg-purple-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3"
+                     >
+                       Continue to Phenotype Analysis
+                       <IconArrowRight className="group-hover:translate-x-1 transition-transform" />
+                     </button>
+                   </div>
+                </div>
+              )}
+
+              {/* STEP 2: SYMPTOM CHECKER */}
+              {step === 2 && (
+                <div className="space-y-6 animate-fadeIn">
+                  
+                  {/* Summary Bar */}
+                  <div className="bg-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row justify-between items-center gap-4 border border-slate-100">
+                     <div className="flex items-center gap-4">
+                       <div className="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-800 font-bold text-lg">
+                          {ageInput}
+                       </div>
+                       <div>
+                         <h3 className="font-bold text-slate-800">{ageGroup}</h3>
+                         <p className="text-sm text-slate-500">Select all observed clinical manifestations</p>
+                       </div>
+                     </div>
+                     <button onClick={() => setStep(1)} className="text-slate-400 hover:text-slate-600 text-sm font-medium">
+                       Edit Profile
+                     </button>
+                  </div>
+
+                  {/* Selector */}
+                  <div className="bg-white rounded-3xl shadow-xl p-8 md:p-10 border border-slate-100">
+                     <SymptomSelector 
+                        ageGroup={ageGroup}
+                        selectedIds={selectedSymptoms}
+                        onToggle={(id) => {
+                          if (selectedSymptoms.includes(id)) {
+                            setSelectedSymptoms(selectedSymptoms.filter(s => s !== id));
+                          } else {
+                            setSelectedSymptoms([...selectedSymptoms, id]);
+                          }
+                        }}
+                     />
+
+                    <div className="mt-12 pt-8 border-t border-slate-100 flex justify-between items-center">
+                       <div className="text-slate-500 text-sm hidden md:block">
+                         {selectedSymptoms.length} symptom(s) selected
+                       </div>
+                       <button 
+                         onClick={() => setStep(3)}
+                         className="bg-gradient-to-r from-purple-700 to-teal-600 text-white px-10 py-4 rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all flex items-center gap-2 ml-auto"
+                       >
+                         Generate Clinical Report
+                         <IconActivity size={20} />
+                       </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: REPORT */}
+              {step === 3 && (
+                <ReportView 
+                  profile={{
+                    age: parseFloat(ageInput),
+                    isMale,
+                    symptoms: selectedSymptoms,
+                    sweatChlorideLevel: sweatTestValue ? parseFloat(sweatTestValue) : undefined
+                  }}
+                  ageGroup={ageGroup}
+                  result={analyzeProfile()}
+                  onReset={handleReset}
+                />
+              )}
+
+            </main>
+
+            {/* Footer */}
+            <footer className={`py-8 text-center text-slate-400 text-sm ${step === 3 ? 'hidden print:hidden' : 'block'}`}>
+              <p>© {new Date().getFullYear()} Clinical Decision Support Tool. For educational use by HCPs only.</p>
+            </footer>
+
+          </div>
+        );
+      };
+
+      // Mount
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
